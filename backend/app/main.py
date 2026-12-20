@@ -1,6 +1,18 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
-app = FastAPI(title="Portfolio API")
+from app.project_store import ProjectStore, resolve_content_dir
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.project_store = ProjectStore.from_directory(resolve_content_dir())
+    yield
+
+
+app = FastAPI(title="Portfolio API", lifespan=lifespan)
 
 
 @app.get("/api/health")
