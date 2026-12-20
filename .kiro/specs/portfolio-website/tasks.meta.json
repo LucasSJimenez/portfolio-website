@@ -1,0 +1,234 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create the GitHub repository and monorepo skeleton": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787276842
+      },
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787288347
+      }
+    ],
+    "1.2 Scaffold the backend on Python 3.15": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787276929
+      }
+    ],
+    "1.3 Scaffold the frontend": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787276974
+      }
+    ],
+    "2.1 Implement the data models": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277046
+      }
+    ],
+    "2.2 Implement the content loader": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277098
+      }
+    ],
+    "2.6 Add the content validation command": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277124
+      }
+    ],
+    "3.1 Implement the project store": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277152
+      }
+    ],
+    "3.3 Implement the project routes": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277179
+      }
+    ],
+    "4. Checkpoint: Project_API complete": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277202
+      }
+    ],
+    "5.1 Implement the contact validator": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277224
+      }
+    ],
+    "5.3 Implement the rate limiter": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277249
+      }
+    ],
+    "5.5 Implement settings and the mailer": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277275
+      }
+    ],
+    "5.7 Implement the contact route": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277308
+      }
+    ],
+    "6.1 Add security middleware": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277337
+      }
+    ],
+    "7. Checkpoint: backend complete": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277366
+      }
+    ],
+    "8.1 Implement the API client and types": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277394
+      }
+    ],
+    "8.2 Implement the layout, navigation, and themes": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277417
+      }
+    ],
+    "8.3 Implement the Markdown component": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277442
+      }
+    ],
+    "8.5 Implement the client-side filter": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277468
+      }
+    ],
+    "9.1 Build the Home page": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277496
+      }
+    ],
+    "9.2 Build the Projects page": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277519
+      }
+    ],
+    "9.3 Build the Project detail page": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277544
+      }
+    ],
+    "9.4 Build the About page": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277567
+      }
+    ],
+    "9.5 Build the Contact page": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277589
+      }
+    ],
+    "9.6 Add SEO metadata, sitemap, and robots": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277617
+      }
+    ],
+    "10. Checkpoint: frontend complete": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277641
+      }
+    ],
+    "11.1 Add starter content": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277663
+      }
+    ],
+    "12.1 Create the CI workflow": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277685
+      }
+    ],
+    "12.2 Add end-to-end, accessibility, and performance checks": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277710
+      }
+    ],
+    "12.3 Create the deploy workflow": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277733
+      }
+    ],
+    "12.4 Finish the README and add the repository smoke check": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277757
+      }
+    ],
+    "13. Final checkpoint": [
+      {
+        "executionId": "4a15b0d8-7452-47e5-b28b-3c5e8ea0e1ca",
+        "chatSessionId": "sess_ffc6a488-8bb5-4f46-95f3-b8923478971f",
+        "timestamp": 1797787277780
+      }
+    ]
+  }
+}
