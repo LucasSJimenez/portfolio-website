@@ -1,0 +1,11 @@
+.article { padding-block: 2rem; }
+.meta { color: var(--muted); margin: 0.25rem 0 0.75rem; }
+.tags { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 0 0 1rem; }
+.tag { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 0.15rem 0.7rem; font-size: 0.875rem; }
+.links { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.body { margin-block: 1.5rem; overflow-wrap: anywhere; }
+.body img, .figure img { max-width: 100%; height: auto; }
+.body pre { overflow-x: auto; }
+.images { display: grid; gap: 1.5rem; margin-block: 1.5rem; }
+.figure { margin: 0; }
+.figure figcaption { color: var(--muted); font-size: 0.875rem; }
