@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.project_store import ProjectStore, resolve_content_dir
+from app.routes import projects
 
 
 @asynccontextmanager
@@ -13,6 +14,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Portfolio API", lifespan=lifespan)
+app.include_router(projects.router)
 
 
 @app.get("/api/health")
