@@ -1,0 +1,80 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 40rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input,
+.field textarea {
+  font: inherit;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  width: 100%;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field [aria-invalid="true"] {
+  border-color: #b3261e;
+  border-width: 2px;
+}
+
+.count {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.error,
+.bannerError {
+  color: #b3261e;
+  font-size: 0.9rem;
+}
+
+:global(:root[data-theme="dark"]) .error,
+:global(:root[data-theme="dark"]) .bannerError {
+  color: #ff8a80;
+}
+
+.success {
+  color: #1b6e2d;
+  font-weight: 600;
+}
+
+:global(:root[data-theme="dark"]) .success {
+  color: #7ddc8f;
+}
+
+.submit {
+  align-self: flex-start;
+  font: inherit;
+  font-weight: 600;
+  color: var(--background);
+  background: var(--accent);
+  border: 0;
+  border-radius: 0.375rem;
+  padding: 0.6rem 1.25rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
