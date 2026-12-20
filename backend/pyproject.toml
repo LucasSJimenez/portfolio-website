@@ -1,0 +1,31 @@
+[project]
+name = "portfolio-backend"
+version = "0.1.0"
+description = "Portfolio website API"
+requires-python = ">=3.15,<3.16"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "python-frontmatter",
+    "PyYAML",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "hypothesis",
+    "httpx",
+    "ruff",
+    "mypy",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.mypy]
+strict = true
