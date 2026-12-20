@@ -1,17 +1,30 @@
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
 from app.mailer import Mailer, SmtpMailer
+from app.middleware import install_security_middleware
 from app.project_store import ProjectStore, resolve_content_dir
 from app.rate_limiter import RateLimiter
 from app.routes import contact, projects
-from app.settings import load_settings
+from app.settings import SettingsError, load_settings
 
 
-def create_app(mailer: Mailer | None = None, rate_limiter: RateLimiter | None = None) -> FastAPI:
-    """Build the app. Without an injected mailer, SMTP settings are required at startup."""
+def create_app(
+    mailer: Mailer | None = None,
+    rate_limiter: RateLimiter | None = None,
+    allowed_origin: str | None = None,
+) -> FastAPI:
+    """Build the app. Without an injected mailer, SMTP settings are required at startup.
+
+    CORS is fixed at construction, so ALLOWED_ORIGIN is read here unless passed in.
+    """
+    origin = allowed_origin if allowed_origin is not None else os.environ.get("ALLOWED_ORIGIN", "")
+    origin = origin.strip()
+    if not origin:
+        raise SettingsError("Missing required environment variables: ALLOWED_ORIGIN")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -21,6 +34,7 @@ def create_app(mailer: Mailer | None = None, rate_limiter: RateLimiter | None = 
         yield
 
     application = FastAPI(title="Portfolio API", lifespan=lifespan)
+    install_security_middleware(application, origin)
     application.include_router(projects.router)
     application.include_router(contact.router)
 
