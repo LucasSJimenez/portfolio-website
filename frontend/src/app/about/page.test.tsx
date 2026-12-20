@@ -44,7 +44,7 @@ afterEach(() => {
 
 describe("AboutPage", () => {
   it("has unique metadata", () => {
-    expect(metadata.title).toBe("About | Portfolio");
+    expect(metadata.title).toBe("About");
     expect(metadata.description).toBeTruthy();
   });
 

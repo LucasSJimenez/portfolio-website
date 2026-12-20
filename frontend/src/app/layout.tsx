@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import NavBar from "@/components/NavBar";
+import { getSiteUrl } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -15,7 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Portfolio",
+  metadataBase: new URL(getSiteUrl()),
+  title: { default: "Portfolio", template: "%s | Portfolio" },
   description: "Portfolio of data science, machine learning, and AI engineering projects.",
 };
 

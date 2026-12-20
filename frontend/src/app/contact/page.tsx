@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ContactForm from "@/components/ContactForm";
 
 export const metadata: Metadata = {
-  title: "Contact | Portfolio",
+  title: "Contact",
   description: "Send a message to discuss questions or opportunities.",
 };
 

@@ -7,7 +7,7 @@ import styles from "./home.module.css";
 export async function generateMetadata(): Promise<Metadata> {
   const about = loadAbout();
   return {
-    title: `${about.name} | Data Science, ML and AI Engineering Portfolio`,
+    title: { absolute: `${about.name} | Data Science, ML and AI Engineering Portfolio` },
     description: about.intro,
   };
 }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Markdown } from "@/components/Markdown";
 import { getProject } from "@/lib/api";
+import { getSiteUrl } from "@/lib/site";
 import type { ProjectResult } from "@/lib/types";
 import styles from "./page.module.css";
 
@@ -11,7 +12,6 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-const DEFAULT_SITE_URL = "http://localhost:3000";
 
 const loadProject = cache(
   (id: string): Promise<ProjectResult> => getProject(id, { next: { revalidate: 300 } } as RequestInit),
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const project = result.data;
   const image = project.thumbnail ?? project.images[0]?.src ?? null;
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL),
+    metadataBase: new URL(getSiteUrl()),
     title: project.title,
     description: project.summary,
     openGraph: {

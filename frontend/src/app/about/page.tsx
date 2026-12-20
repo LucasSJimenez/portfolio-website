@@ -6,7 +6,7 @@ import { getContentDir, loadAbout } from "@/lib/about";
 import styles from "./about.module.css";
 
 export const metadata: Metadata = {
-  title: "About | Portfolio",
+  title: "About",
   description: "Background, skills and professional links of the portfolio owner.",
 };
 
