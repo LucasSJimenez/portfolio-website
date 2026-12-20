@@ -7,6 +7,8 @@ A personal portfolio site showcasing data science, machine learning, and AI engi
 - `frontend/` - browser UI
 - `backend/` - Project API and Contact API
 - `content/projects/` - one content file per project
+- `content/about.md` and `content/resume.pdf` - About page content and optional resume
+- `scripts/` - repository checks (`check_repo.py`)
 - `.github/workflows/` - CI pipeline
 
 ## Install
@@ -15,20 +17,70 @@ Backend (Python 3.15, see `backend/.python-version`), from `backend/`:
 uv venv --python 3.15 .venv
 uv pip install --python .venv\Scripts\python.exe -e . --group dev
 ```
-Frontend: TBD
+Frontend (Node.js LTS), from `frontend/`: `npm ci`. On a machine that intercepts TLS (a corporate proxy or antivirus), npm may fail with certificate errors. Set `NODE_OPTIONS=--use-system-ca` (PowerShell: `$env:NODE_OPTIONS="--use-system-ca"`) before running npm.
 
 ## Run
 Backend, from `backend/`: `.venv\Scripts\python.exe -m uvicorn app.main:app --reload` (health check at `GET /api/health`). The app reads its settings from environment variables at startup and exits if any are missing: `ALLOWED_ORIGIN` (the frontend origin allowed by CORS) and `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `CONTACT_RECIPIENT`. See `.env.example` for values. Uvicorn does not load `.env` on its own, so export them in the shell first (or pass `--env-file ../.env`).
 
-Frontend: TBD
+Frontend, from `frontend/`: `npm run dev` serves http://localhost:3000. It needs `NEXT_PUBLIC_API_BASE_URL` (for example `http://localhost:8000`) in the environment or in `frontend/.env.local`.
 
 ## Test
-Backend, from `backend/`: `.venv\Scripts\python.exe -m pytest`, `-m ruff check .`, `-m mypy app`.
+Backend, from `backend/`: `.venv\Scripts\python.exe -m pytest`, `-m ruff check .`, `-m mypy --strict app`.
 
-Frontend: TBD
+Frontend, from `frontend/`: `npm run lint`, `npm run typecheck`, `npm test`. End-to-end, accessibility and layout tests: `npm run e2e` (Playwright starts the frontend and the backend; set `E2E_BACKEND_COMMAND` to override the backend start command).
+
+Repository check, from the repo root: `python scripts/check_repo.py`. It verifies the README sections, the `.gitignore` entries, and that every environment variable the backend and frontend read is listed in `.env.example`. CI runs it on every push.
 
 ## Build
-TBD
+- Frontend, from `frontend/`: `npm run build` (Next.js reads `../content` at build time).
+- Backend: there is no bundle. CI byte-compiles it with `python -m compileall -q app`.
+
+## Content authoring
+Content lives in `content/` and is read by the backend (projects) and the frontend build (About page).
+
+### Projects
+Add one Markdown file per project in `content/projects/`. The front matter is YAML, and the body is the Markdown write-up.
+
+| Field | Required | Rule |
+| --- | --- | --- |
+| `id` | yes | Slug: lowercase letters and digits separated by single hyphens, for example `churn-model`. Must be unique. It becomes the URL `/projects/<id>`. |
+| `title` | yes | Not blank. |
+| `summary` | yes | Not blank. |
+| `category` | yes | Exactly one of `Data Science`, `Machine Learning`, `AI Engineering`. |
+| `tags` | yes | List of unique, non-empty, lowercase strings. |
+| `date` | yes | `YYYY-MM-DD`. Projects are listed newest first. |
+| `featured` | no | `true` shows the project on the Home page. Default `false`. |
+| `thumbnail` | no | Image path or URL for the project card. |
+| `repo_url`, `demo_url` | no | Valid URLs. |
+| `images` | no | List of `{ src, alt }`. `alt` text is required and must not be blank. |
+
+Invalid files are skipped and reported. If two files use the same `id`, the first one alphabetically is kept. Validate before committing, from `backend/`:
+```
+.venv\Scripts\python.exe -m app.validate_content
+```
+It prints each problem with the file name and field, and exits non-zero if there are any. CI runs the same command. Set `CONTENT_DIR` to read projects from another directory.
+
+### About page
+Edit `content/about.md`. Front matter fields: `name`, `headline` and `intro` (required), `skills` (list of strings), `links` (list of `{ label, url }`), and `resume` (optional path). The Markdown body is the biography. The shipped file contains placeholder text marked "Replace".
+
+### Resume
+Put your resume at `content/resume.pdf`. The About page shows a download link only when this file exists.
+
+## Environment variables
+Copy `.env.example` to `.env` for local use. Never commit `.env` files. Backend variables are read at startup, and the app exits naming any required variable that is missing.
+
+| Variable | Used by | Required | Purpose |
+| --- | --- | --- | --- |
+| `ALLOWED_ORIGIN` | Backend | Yes | Frontend origin allowed by CORS. |
+| `SMTP_HOST` | Backend | Yes | SMTP server for contact messages. |
+| `SMTP_PORT` | Backend | Yes | SMTP port, 1 to 65535. |
+| `SMTP_USERNAME` | Backend | Yes | SMTP login. |
+| `SMTP_PASSWORD` | Backend | Yes | SMTP password. Keep secret. |
+| `CONTACT_RECIPIENT` | Backend | Yes | Address that receives contact messages. |
+| `CONTENT_DIR` | Backend | No | Project content directory. Default `content/projects`. |
+| `NEXT_PUBLIC_API_BASE_URL` | Frontend | Yes | Backend base URL. |
+| `NEXT_PUBLIC_SITE_URL` | Frontend | Yes in production | Public site URL for metadata, sitemap and robots. |
+| `E2E_BACKEND_COMMAND` | Frontend e2e | No | Overrides the backend start command in Playwright. |
 
 ## Deployment
 The frontend runs on Vercel and the backend on Render. `.github/workflows/deploy.yml` runs after the `CI` workflow succeeds on a push to `main` and calls one deploy hook per provider. Automatic Git deploys are off on both, so nothing ships without a green CI run.

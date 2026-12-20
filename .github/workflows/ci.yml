@@ -54,6 +54,10 @@ jobs:
       - name: Validate content
         run: uv run python -m app.validate_content
 
+      - name: Repository check
+        working-directory: .
+        run: python scripts/check_repo.py
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest
