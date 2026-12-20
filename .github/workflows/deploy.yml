@@ -1,0 +1,47 @@
+name: Deploy
+
+# Runs only after the CI workflow finishes on main. Both providers have
+# automatic Git deploys turned off, so these hooks are the only way a deploy
+# starts (Req 12.1). If a provider build fails, it keeps serving the previous
+# version (Req 12.4) and the hook step or the provider dashboard reports it.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    steps:
+      - name: Trigger Render deploy (backend)
+        env:
+          HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK_URL" ]; then
+            echo "::error::Secret RENDER_DEPLOY_HOOK_URL is not set"
+            exit 1
+          fi
+          curl -fsS --retry 3 -X POST "$HOOK_URL" > /dev/null
+          echo "Render deploy triggered"
+
+      - name: Trigger Vercel deploy (frontend)
+        env:
+          HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK_URL" ]; then
+            echo "::error::Secret VERCEL_DEPLOY_HOOK_URL is not set"
+            exit 1
+          fi
+          curl -fsS --retry 3 -X POST "$HOOK_URL" > /dev/null
+          echo "Vercel deploy triggered"

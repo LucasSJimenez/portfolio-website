@@ -31,7 +31,35 @@ Frontend: TBD
 TBD
 
 ## Deployment
-TBD
+The frontend runs on Vercel and the backend on Render. `.github/workflows/deploy.yml` runs after the `CI` workflow succeeds on a push to `main` and calls one deploy hook per provider. Automatic Git deploys are off on both, so nothing ships without a green CI run.
+
+### GitHub secrets
+Repository Settings > Secrets and variables > Actions:
+- `RENDER_DEPLOY_HOOK_URL`: Render service > Settings > Deploy Hook.
+- `VERCEL_DEPLOY_HOOK_URL`: Vercel project > Settings > Git > Deploy Hooks (create one for branch `main`).
+
+The deploy job fails with a clear message if either secret is missing, and the secret values are never printed.
+
+### Backend on Render
+1. In Render, choose New > Blueprint and select this repository. `render.yaml` defines the service: Python `3.15.3` (via `PYTHON_VERSION`), build `uv sync --no-dev`, start `uvicorn app.main:app`, health check `/api/health`, and `autoDeployTrigger: 'off'`. The service runs from the repo root (no root directory) so the backend can read `content/projects`.
+2. Fill in the prompted environment variables: `ALLOWED_ORIGIN` (the public frontend origin, for example `https://www.example.com`), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `CONTACT_RECIPIENT`.
+3. Create the deploy hook and store it as `RENDER_DEPLOY_HOOK_URL`.
+
+### Frontend on Vercel
+1. Import the repository and set the project Root Directory to `frontend/`. Enable "Include source files outside of the Root Directory" so the build can read `../content`.
+2. `frontend/vercel.json` sets `git.deploymentEnabled` to `false`, which stops Vercel from deploying on Git pushes. Also check Settings > Git that nothing re-enables it.
+3. Set environment variables: `NEXT_PUBLIC_API_BASE_URL` (the Render backend URL or its custom domain) and `NEXT_PUBLIC_SITE_URL` (the public site URL).
+4. Create the deploy hook and store it as `VERCEL_DEPLOY_HOOK_URL`.
+
+### Custom domain
+- Vercel: project > Settings > Domains, add the domain, then create the DNS record Vercel shows (A record for an apex domain, CNAME for a subdomain such as `www`).
+- Render: service > Settings > Custom Domains, add for example `api.example.com`, and create the CNAME record Render shows.
+- After the domains work, update `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_BASE_URL` and `ALLOWED_ORIGIN` to the new URLs and redeploy.
+
+### HTTPS and failed deploys
+Both providers issue and renew TLS certificates automatically for their default and custom domains. If a build or health check fails, the provider keeps the previous version live. A failed hook call fails the deploy workflow run, and the provider dashboard shows the build log.
+
+The first deploy needs a manual check: Render's docs do not list Python 3.15 yet, so confirm the build uses it.
 
 ## Backend Python 3.15 check (task 1.2)
 Verified on 2026-12-20 with CPython 3.15.3 (installed via uv) on Windows:
