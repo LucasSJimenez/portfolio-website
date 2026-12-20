@@ -9,7 +9,7 @@ from pydantic import AfterValidator, BaseModel, Field, HttpUrl
 
 SLUG_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 MAX_MESSAGE_LENGTH = 5000
-_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
 
 
 def _non_blank(value: str) -> str:
@@ -27,7 +27,7 @@ def _tags_valid(tags: list[str]) -> list[str]:
 
 
 def _email_valid(value: str) -> str:
-    if not _EMAIL_RE.match(value):
+    if not EMAIL_RE.match(value):
         raise ValueError("must be a well-formed email address")
     return value
 
