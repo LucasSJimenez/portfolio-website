@@ -42,3 +42,6 @@ next-env.d.ts
 playwright-report/
 /test-results/
 .lighthouseci/
+
+# generated from content/resume.pdf by scripts/copy-resume.mjs
+/public/resume.pdf
