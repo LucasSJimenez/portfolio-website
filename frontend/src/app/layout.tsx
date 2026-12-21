@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import type { ReactNode } from "react";
 import NavBar from "@/components/NavBar";
 import { getSiteUrl } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   description: "Portfolio of data science, machine learning, and AI engineering projects.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
