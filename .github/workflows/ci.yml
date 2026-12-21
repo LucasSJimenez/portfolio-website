@@ -156,7 +156,7 @@ jobs:
           pkill -f "next-server|next start" || true
           exit $status
 
-      - name: Upload reports
+      - name: Upload Playwright reports
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -164,6 +164,14 @@ jobs:
           path: |
             frontend/playwright-report
             frontend/test-results
-            frontend/.lighthouseci
+
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: frontend/.lighthouseci
+          retention-days: 7
+          if-no-files-found: ignore
           retention-days: 7
           if-no-files-found: ignore
