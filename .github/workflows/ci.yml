@@ -145,7 +145,7 @@ jobs:
           nohup npm run start > /tmp/frontend.log 2>&1 &
           # Use 127.0.0.1: wait-on resolves localhost to ::1 first, while
           # uvicorn listens on IPv4 only.
-          npx --yes wait-on --timeout 120000 http://127.0.0.1:8000/api/health http://127.0.0.1:3000 || {
+          npx --yes wait-on --timeout 120000 http-get://127.0.0.1:8000/api/health http-get://127.0.0.1:3000 || {
             echo "--- backend.log"; cat /tmp/backend.log
             echo "--- frontend.log"; cat /tmp/frontend.log
             exit 1
