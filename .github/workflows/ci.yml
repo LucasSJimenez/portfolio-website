@@ -143,7 +143,13 @@ jobs:
           # never finishes while the servers are still running.
           (cd ../backend && nohup uv run uvicorn app.main:app --port 8000 > /tmp/backend.log 2>&1 &)
           nohup npm run start > /tmp/frontend.log 2>&1 &
-          npx --yes wait-on --timeout 120000 http://localhost:8000/api/health http://localhost:3000
+          # Use 127.0.0.1: wait-on resolves localhost to ::1 first, while
+          # uvicorn listens on IPv4 only.
+          npx --yes wait-on --timeout 120000 http://127.0.0.1:8000/api/health http://127.0.0.1:3000 || {
+            echo "--- backend.log"; cat /tmp/backend.log
+            echo "--- frontend.log"; cat /tmp/frontend.log
+            exit 1
+          }
           status=0
           npx lhci autorun || status=$?
           pkill -f uvicorn || true
