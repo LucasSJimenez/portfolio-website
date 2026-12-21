@@ -139,10 +139,16 @@ jobs:
           NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
         run: |
           # The Playwright step already built .next; its servers have stopped.
-          (cd ../backend && uv run uvicorn app.main:app --port 8000 &)
-          npm run start &
-          npx --yes wait-on http://localhost:8000/api/health http://localhost:3000
-          npx lhci autorun
+          # Detach server output from the step's pipes, otherwise the step
+          # never finishes while the servers are still running.
+          (cd ../backend && nohup uv run uvicorn app.main:app --port 8000 > /tmp/backend.log 2>&1 &)
+          nohup npm run start > /tmp/frontend.log 2>&1 &
+          npx --yes wait-on --timeout 120000 http://localhost:8000/api/health http://localhost:3000
+          status=0
+          npx lhci autorun || status=$?
+          pkill -f uvicorn || true
+          pkill -f "next-server|next start" || true
+          exit $status
 
       - name: Upload reports
         if: failure()
