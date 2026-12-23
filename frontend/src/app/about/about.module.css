@@ -1,0 +1,31 @@
+.headline {
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.skills li {
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+}
+
+.links {
+  padding-left: 1.25rem;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

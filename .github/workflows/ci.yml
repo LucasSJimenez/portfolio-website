@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+          allow-prereleases: true
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/pyproject.toml
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy --strict app
+
+      - name: Test
+        run: uv run pytest
+
+      # The API is served from source, so the build step byte-compiles the
+      # package to catch syntax errors in modules no test imports.
+      - name: Build
+        run: uv run python -m compileall -q app
+
+      - name: Validate content
+        run: uv run python -m app.validate_content
+
+      - name: Repository check
+        working-directory: .
+        run: python scripts/check_repo.py
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  e2e:
+    name: End-to-end
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+          allow-prereleases: true
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/pyproject.toml
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright, axe and layout tests
+        working-directory: frontend
+        run: npm run e2e
+
+      - name: Lighthouse CI
+        working-directory: frontend
+        env:
+          ALLOWED_ORIGIN: http://localhost:3000
+          SMTP_HOST: localhost
+          SMTP_PORT: "587"
+          SMTP_USERNAME: dummy
+          SMTP_PASSWORD: dummy
+          CONTACT_RECIPIENT: owner@example.com
+          NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+        run: |
+          # The Playwright step already built .next; its servers have stopped.
+          # Detach server output from the step's pipes, otherwise the step
+          # never finishes while the servers are still running.
+          (cd ../backend && nohup uv run uvicorn app.main:app --port 8000 > /tmp/backend.log 2>&1 &)
+          nohup npm run start > /tmp/frontend.log 2>&1 &
+          # Use 127.0.0.1: wait-on resolves localhost to ::1 first, while
+          # uvicorn listens on IPv4 only.
+          npx --yes wait-on --timeout 120000 http-get://127.0.0.1:8000/api/health http-get://127.0.0.1:3000 || {
+            echo "--- backend.log"; cat /tmp/backend.log
+            echo "--- frontend.log"; cat /tmp/frontend.log
+            exit 1
+          }
+          status=0
+          npx lhci autorun || status=$?
+          pkill -f uvicorn || true
+          pkill -f "next-server|next start" || true
+          exit $status
+
+      - name: Upload Playwright reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: frontend/.lighthouseci
+          retention-days: 7
+          if-no-files-found: ignore
+          include-hidden-files: true

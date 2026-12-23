@@ -29,3 +29,8 @@ htmlcov/
 Thumbs.db
 .idea/
 .vscode/
+
+# Stray root-level npm artifacts (dependencies live in frontend/)
+/package.json
+/package-lock.json
+/node_modules/

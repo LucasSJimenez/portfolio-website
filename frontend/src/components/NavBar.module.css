@@ -1,0 +1,35 @@
+.header {
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  list-style: none;
+}
+
+.link {
+  display: inline-block;
+  padding: 0.6rem 0.75rem;
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 0.5rem;
+}
+
+.link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
