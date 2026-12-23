@@ -18,9 +18,11 @@ The Website is a monorepo hosted on the Owner's GitHub account. It has three top
 | Content format | Markdown files with YAML front matter in `content/projects/` | Owner adds a project by committing one file (Req 3). The write-up lives next to its metadata. |
 | Content storage | Files in the Repository, loaded into memory at backend startup | No database to run or secure. Content changes ship through the normal deploy (Req 12). |
 | Contact delivery | SMTP through environment-configured credentials, behind a `Mailer` interface | Swappable provider, mockable in tests (Req 8.9). |
-| Rate limiting | In-memory sliding window per client address | A single backend instance is enough for a personal site (Req 8.7). |
-| Hosting | Frontend on Vercel, backend on Render, both deployed from GitHub | Both provide HTTPS, custom domains, and keep the last good deploy on failure (Req 12). |
-| CI/CD | GitHub Actions | Lives in the same Repository (Req 11). |
+| Rate limiting | In-memory sliding window per client address, taken from `X-Forwarded-For` on Vercel | Low traffic personal site. Counts are per function instance on Vercel, so the limit is approximate (Req 8.7). |
+| Hosting | One Vercel project with two Vercel Services, `backend` (FastAPI) and `frontend` (Next.js), defined in the root `vercel.json` | One domain and one deployment for both parts. HTTPS, custom domains, and the last good deploy stays live on failure (Req 12). |
+| Service routing | `/api/*` goes to `backend`, all other paths go to `frontend`. The `frontend` service has a service binding that injects `BACKEND_URL` | The browser calls `/api` on the same origin, so no CORS. Server code calls the backend privately through the binding. |
+| Backend content | `backend/build.py` copies `content/projects/` into `backend/content/projects/` at build time | Vercel bundles only the service root into the backend function. |
+| CI/CD | GitHub Actions for checks. Vercel deploys on push to `main`. Branch protection requires green CI before merging | Lives in the same Repository (Req 11, 12.1). |
 | Tests | Vitest, React Testing Library, fast-check, Playwright, axe-core, Lighthouse CI (frontend). pytest and Hypothesis (backend). | One fitting tool per layer. |
 
 ## Architecture
@@ -34,16 +36,19 @@ flowchart LR
   BE --> M[Mailer]
   M --> SMTP[SMTP provider]
   GH[GitHub Repository] -->|push / PR| CI[GitHub Actions CI_Pipeline]
-  CI -->|merge to main, CI green| D[Deploy to Vercel and Render]
+  CI -->|green CI required to merge| GH
+  GH -->|push to main| D[Vercel project deploy]
   D --> FE
   D --> BE
 ```
+
+Both parts run in one Vercel project. Vercel routes `/api/*` to the backend service and all other paths to the frontend service. The browser calls `/api` on the same origin. The frontend's server code reaches the backend through a private service binding (`BACKEND_URL`).
 
 Request flow:
 
 1. Server-rendered pages (Home, Project detail) fetch from the Project_API on the server and revalidate every 5 minutes.
 2. The Projects page is a client component. It fetches the full list once, shows loading and error states, and filters in the browser with the same filter rules the API uses.
-3. The Contact page posts JSON to the Contact_API directly from the browser.
+3. The Contact page posts JSON to the Contact_API directly from the browser, on the same origin.
 
 ### Repository layout
 
@@ -55,7 +60,8 @@ Request flow:
     projects/*.md      One file per Project
     about.md           About page content
     resume.pdf         Optional
-  .github/workflows/   ci.yml, deploy.yml
+  .github/workflows/   ci.yml
+  vercel.json          Vercel Services config
   .env.example
   .gitignore
   README.md
@@ -99,7 +105,7 @@ Headers sent on every response: `Content-Security-Policy`, `X-Content-Type-Optio
 | `filterProjects(projects, category, tags)` | Pure function, same rules as the backend filter. | 5.2, 5.3 |
 | `Markdown` | Renders Markdown through a sanitizer (`rehype-sanitize`). | 6.5, 13.3 |
 | `app/sitemap.ts`, `app/robots.ts` | Generated sitemap and robots file. | 10.3 |
-| `api.ts` | Typed client for the Project_API and Contact_API, base URL from `NEXT_PUBLIC_API_BASE_URL`. | 4, 8 |
+| `api.ts` | Typed client for the Project_API and Contact_API. Server code uses the `BACKEND_URL` binding, the browser uses same-origin `/api`, and `NEXT_PUBLIC_API_BASE_URL` overrides both for local development and CI. | 4, 8 |
 
 ### Content file format
 
@@ -124,7 +130,7 @@ Long-form Markdown write-up.
 ### CI/CD
 
 - `ci.yml` runs on push and pull request: set up Python 3.15 and Node, install, lint, type-check, test, build frontend and backend, and run `python -m app.validate_content`, which fails on any invalid or duplicate Project_Content_File (Req 11.1, 11.3). A separate job runs Playwright, axe, and Lighthouse CI against the built site.
-- `deploy.yml` runs on `workflow_run` completion of `ci.yml` for `main` with a success conclusion. It triggers the Vercel and Render deploy hooks stored as GitHub secrets (Req 12.1). Both providers keep the previous version live when a build fails (Req 12.4).
+- Vercel deploys the project, both services together, when a commit lands on `main`. Branch protection on `main` requires the CI checks to pass before merging, so only green commits reach `main` (Req 12.1). Vercel keeps the previous production deployment live when a build fails (Req 12.4).
 
 ## Data Models
 

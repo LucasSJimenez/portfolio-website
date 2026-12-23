@@ -36,7 +36,6 @@ README_HEADINGS = (
     "Content authoring",
     "Environment variables",
     "Deployment",
-    "GitHub secrets",
     "Custom domain",
 )
 

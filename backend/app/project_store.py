@@ -12,13 +12,25 @@ from app.models import Category, LoadError, ProjectDetail, ProjectSummary
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_CONTENT_DIR = Path(__file__).resolve().parents[2] / "content" / "projects"
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+# Copy of the repo-root content made by backend/build.py, so it ships inside the
+# deployed backend service (Vercel only bundles the service root).
+BUNDLED_CONTENT_DIR = BACKEND_DIR / "content" / "projects"
+DEFAULT_CONTENT_DIR = BACKEND_DIR.parent / "content" / "projects"
 
 
 def resolve_content_dir() -> Path:
-    """Content directory: ``CONTENT_DIR`` env var, else repo-root ``content/projects``."""
+    """Content directory.
+
+    ``CONTENT_DIR`` env var, else the bundled copy in ``backend/content/projects``
+    when it exists, else the repo-root ``content/projects``.
+    """
     override = os.environ.get("CONTENT_DIR")
-    return Path(override) if override else DEFAULT_CONTENT_DIR
+    if override:
+        return Path(override)
+    if BUNDLED_CONTENT_DIR.is_dir():
+        return BUNDLED_CONTENT_DIR
+    return DEFAULT_CONTENT_DIR
 
 
 def matches(

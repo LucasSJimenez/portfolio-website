@@ -10,8 +10,28 @@ import type {
 
 const DEFAULT_BASE_URL = "http://localhost:8000";
 
-export function getApiBaseUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
+/**
+ * Absolute or same-origin URL for a backend path such as `/api/projects`.
+ *
+ * - Server code on Vercel: `BACKEND_URL`, the private service binding. It is only
+ *   available at runtime, never during the build.
+ * - Otherwise `NEXT_PUBLIC_API_BASE_URL` when set (local development, CI, e2e).
+ * - Browser with nothing set: a relative URL, because Vercel routes `/api/*` to the
+ *   backend service on the same origin.
+ * - Server with nothing set: the local development backend.
+ */
+export function apiUrl(path: string): string {
+  const relative = path.replace(/^\/+/, "");
+  const isServer = typeof window === "undefined";
+  const binding = isServer ? process.env.BACKEND_URL : undefined;
+  if (binding) {
+    return new URL(relative, binding.replace(/\/*$/, "/")).toString();
+  }
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (configured) {
+    return `${configured.replace(/\/+$/, "")}/${relative}`;
+  }
+  return isServer ? `${DEFAULT_BASE_URL}/${relative}` : `/${relative}`;
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -41,7 +61,7 @@ export async function getProjects(options: GetProjectsOptions = {}): Promise<Pro
   if (options.category) params.set("category", options.category);
   for (const tag of options.tags ?? []) params.append("tag", tag);
   const query = params.toString();
-  const url = `${getApiBaseUrl()}/api/projects${query ? `?${query}` : ""}`;
+  const url = apiUrl(`/api/projects${query ? `?${query}` : ""}`);
   try {
     const response = await fetch(url, options.init);
     if (response.status === 200) {
@@ -59,7 +79,7 @@ export async function getProjects(options: GetProjectsOptions = {}): Promise<Pro
 }
 
 export async function getProject(id: string, init?: RequestInit): Promise<ProjectResult> {
-  const url = `${getApiBaseUrl()}/api/projects/${encodeURIComponent(id)}`;
+  const url = apiUrl(`/api/projects/${encodeURIComponent(id)}`);
   try {
     const response = await fetch(url, init);
     if (response.status === 404) return { status: "not_found" };
@@ -76,7 +96,7 @@ export async function getProject(id: string, init?: RequestInit): Promise<Projec
 
 export async function sendContact(message: ContactMessage): Promise<ContactResult> {
   try {
-    const response = await fetch(`${getApiBaseUrl()}/api/contact`, {
+    const response = await fetch(apiUrl("/api/contact"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(message),

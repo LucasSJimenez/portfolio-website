@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getProject, getProjects, sendContact } from "./api";
+import { apiUrl, getProject, getProjects, sendContact } from "./api";
 
 const fetchMock = vi.fn();
 
@@ -21,6 +21,36 @@ afterEach(() => {
   fetchMock.mockReset();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+describe("apiUrl", () => {
+  it("uses NEXT_PUBLIC_API_BASE_URL when it is set", () => {
+    expect(apiUrl("/api/projects")).toBe("https://api.test/api/projects");
+  });
+
+  it("is same-origin in the browser when nothing is configured", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    expect(apiUrl("/api/projects?tag=a")).toBe("/api/projects?tag=a");
+  });
+
+  it("falls back to the local backend on the server when nothing is configured", () => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
+    vi.stubGlobal("window", undefined);
+    expect(apiUrl("/api/projects")).toBe("http://localhost:8000/api/projects");
+  });
+
+  it("prefers the BACKEND_URL service binding on the server", () => {
+    vi.stubGlobal("window", undefined);
+    vi.stubEnv("BACKEND_URL", "https://internal.test");
+    expect(apiUrl("/api/projects/a")).toBe("https://internal.test/api/projects/a");
+    vi.stubEnv("BACKEND_URL", "https://internal.test/base/");
+    expect(apiUrl("/api/projects?tag=x")).toBe("https://internal.test/base/api/projects?tag=x");
+  });
+
+  it("ignores BACKEND_URL in the browser", () => {
+    vi.stubEnv("BACKEND_URL", "https://internal.test");
+    expect(apiUrl("/api/contact")).toBe("https://api.test/api/contact");
+  });
 });
 
 describe("getProjects", () => {

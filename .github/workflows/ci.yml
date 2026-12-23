@@ -51,6 +51,10 @@ jobs:
       - name: Build
         run: uv run python -m compileall -q app
 
+      # The same step Vercel runs to bundle content/projects into the backend service.
+      - name: Vercel build step
+        run: uv run python build.py
+
       - name: Validate content
         run: uv run python -m app.validate_content
 
