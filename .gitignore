@@ -9,6 +9,12 @@ node_modules/
 out/
 dist/
 
+# Copy of content/projects made by backend/build.py for the Vercel backend service
+/backend/content/
+
+# Vercel local project link
+.vercel/
+
 # Python
 __pycache__/
 *.py[cod]

@@ -8,6 +8,7 @@ A personal portfolio site showcasing data science, machine learning, and AI engi
 - `backend/` - Project API and Contact API
 - `content/projects/` - one content file per project
 - `content/about.md` and `content/resume.pdf` - About page content and optional resume
+- `vercel.json` - Vercel Services config: the `backend` and `frontend` services, routing, and the binding between them
 - `scripts/` - repository checks (`check_repo.py`)
 - `.github/workflows/` - CI pipeline
 
@@ -22,7 +23,7 @@ Frontend (Node.js LTS), from `frontend/`: `npm ci`. On a machine that intercepts
 ## Run
 Backend, from `backend/`: `.venv\Scripts\python.exe -m uvicorn app.main:app --reload` (health check at `GET /api/health`). The app reads its settings from environment variables at startup and exits if any are missing: `ALLOWED_ORIGIN` (the frontend origin allowed by CORS) and `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `CONTACT_RECIPIENT`. See `.env.example` for values. Uvicorn does not load `.env` on its own, so export them in the shell first (or pass `--env-file ../.env`).
 
-Frontend, from `frontend/`: `npm run dev` serves http://localhost:3000. It needs `NEXT_PUBLIC_API_BASE_URL` (for example `http://localhost:8000`) in the environment or in `frontend/.env.local`.
+Frontend, from `frontend/`: `npm run dev` serves http://localhost:3000. It needs `NEXT_PUBLIC_API_BASE_URL` (for example `http://localhost:8000`) in the environment or in `frontend/.env.local`. To run both services the way Vercel does, use `vercel dev` from the repository root instead.
 
 ## Test
 Backend, from `backend/`: `.venv\Scripts\python.exe -m pytest`, `-m ruff check .`, `-m mypy --strict app`.
@@ -33,7 +34,7 @@ Repository check, from the repo root: `python scripts/check_repo.py`. It verifie
 
 ## Build
 - Frontend, from `frontend/`: `npm run build` (Next.js reads `../content` at build time).
-- Backend: there is no bundle. CI byte-compiles it with `python -m compileall -q app`.
+- Backend: there is no bundle. CI byte-compiles it with `python -m compileall -q app`. On Vercel, `python build.py` from `backend/` copies the project content into the service (see Deployment).
 
 ## Content authoring
 Content lives in `content/` and is read by the backend (projects) and the frontend build (About page).
@@ -71,53 +72,62 @@ Copy `.env.example` to `.env` for local use. Never commit `.env` files. Backend 
 
 | Variable | Used by | Required | Purpose |
 | --- | --- | --- | --- |
-| `ALLOWED_ORIGIN` | Backend | Yes | Frontend origin allowed by CORS. |
+| `ALLOWED_ORIGIN` | Backend | Yes | Public site origin allowed by CORS. Required at startup even when the site and API share an origin. |
 | `SMTP_HOST` | Backend | Yes | SMTP server for contact messages. |
 | `SMTP_PORT` | Backend | Yes | SMTP port, 1 to 65535. |
 | `SMTP_USERNAME` | Backend | Yes | SMTP login. |
 | `SMTP_PASSWORD` | Backend | Yes | SMTP password. Keep secret. |
 | `CONTACT_RECIPIENT` | Backend | Yes | Address that receives contact messages. |
-| `CONTENT_DIR` | Backend | No | Project content directory. Default `content/projects`. |
-| `NEXT_PUBLIC_API_BASE_URL` | Frontend | Yes | Backend base URL. |
+| `CONTENT_DIR` | Backend | No | Project content directory. Default: `backend/content/projects` if it exists (made by `backend/build.py`), else `content/projects`. |
+| `NEXT_PUBLIC_API_BASE_URL` | Frontend | Local and CI only | Backend base URL for local development, for example `http://localhost:8000`. Leave unset on Vercel. |
 | `NEXT_PUBLIC_SITE_URL` | Frontend | Yes in production | Public site URL for metadata, sitemap and robots. |
+| `BACKEND_URL` | Frontend server | Set by Vercel | Private backend URL from the service binding in `vercel.json`. Do not set it yourself. |
+| `VERCEL` | Backend | Set by Vercel | When set, the backend rate limits by the `X-Forwarded-For` address. |
 | `E2E_BACKEND_COMMAND` | Frontend e2e | No | Overrides the backend start command in Playwright. |
 
 ## Deployment
-The frontend runs on Vercel and the backend on Render. Vercel deploys the frontend from Git pushes to `main`. Render's automatic Git deploys are off. `.github/workflows/deploy.yml` runs after the `CI` workflow succeeds on a push to `main` and calls the Render deploy hook, so the backend only ships after a green CI run.
+The whole site deploys to one Vercel project that uses [Vercel Services](https://vercel.com/docs/services). The root `vercel.json` defines two services:
 
-### GitHub secrets
-Repository Settings > Secrets and variables > Actions:
-- `RENDER_DEPLOY_HOOK_URL`: Render service > Settings > Deploy Hook.
+| Service | Directory | Framework | Public |
+| --- | --- | --- | --- |
+| `backend` | `backend/` | FastAPI (Python 3.15, `app.main:app`) | Yes, at `/api/*` |
+| `frontend` | `frontend/` | Next.js | Yes, at every other path |
 
-The deploy job fails with a clear message if the secret is missing, and the secret value is never printed.
+Vercel routes `/api/*` to `backend` and everything else to `frontend`, all on one domain. Because the browser calls `/api` on the same origin, the frontend needs no backend URL and CORS is not involved. The `frontend` service also has a service binding that gives its server code a private `BACKEND_URL`, which the Home page, project pages and sitemap use to call the backend without going through the public URL.
 
-To make Vercel also wait for CI, enable the GitHub Checks option under Vercel project > Settings > Git, or turn on branch protection that requires the CI checks before merging into `main`.
+Vercel deploys on every push to `main` and creates preview deployments for other branches and pull requests. To keep broken code off the live site, turn on branch protection for `main` that requires the CI checks before merging.
 
-### Backend on Render
-1. In Render, choose New > Blueprint and select this repository. `render.yaml` defines the service: Python `3.15.3` (via `PYTHON_VERSION`), build `uv sync --no-dev`, start `uvicorn app.main:app`, health check `/api/health`, and `autoDeployTrigger: 'off'`. The service runs from the repo root (no root directory) so the backend can read `content/projects`.
-2. Fill in the prompted environment variables: `ALLOWED_ORIGIN` (the public frontend origin, for example `https://www.example.com`), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `CONTACT_RECIPIENT`.
-3. Create the deploy hook and store it as `RENDER_DEPLOY_HOOK_URL`.
+### Set up the Vercel project
+1. In Vercel, choose Add New > Project and import this repository. Keep the Root Directory as the repository root, because `vercel.json` is there.
+2. If Vercel does not offer Services for the project, switch the Application Preset to the Services option. Services are in beta.
+3. Add these environment variables (Project > Settings > Environment Variables) for Production, and for Preview if you want preview deployments to send mail:
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `CONTACT_RECIPIENT`: your mail provider and the address that receives messages.
+   - `ALLOWED_ORIGIN`: the public site URL with no trailing slash, for example `https://your-site.vercel.app`. The backend refuses to start without it.
+   - `NEXT_PUBLIC_SITE_URL`: the same public site URL. It is used for page metadata, the sitemap and robots.txt.
+4. Do not set `NEXT_PUBLIC_API_BASE_URL` or `BACKEND_URL`. Vercel injects `BACKEND_URL` from the binding.
+5. Deploy, then open `/api/health` and `/api/projects` on the deployment URL to confirm the backend is up and has your projects.
 
-### Frontend on Vercel
-1. Import the repository and set the project Root Directory to `frontend/`. Enable "Include source files outside of the Root Directory" so the build can read `../content`.
-2. `frontend/vercel.json` only declares the Next.js framework. Leave Vercel's Git integration on so pushes to `main` deploy.
-3. Set environment variables: `NEXT_PUBLIC_API_BASE_URL` (the Render backend URL or its custom domain) and `NEXT_PUBLIC_SITE_URL` (the public site URL).
+### How content reaches the backend
+Vercel bundles only the `backend/` directory into the backend function, but projects live in `content/projects/`. The build step `python build.py` (declared in `backend/pyproject.toml` under `[tool.vercel.scripts]`) copies them to `backend/content/projects/`, which the backend reads first. The copy is git-ignored. `[tool.vercel.scripts] build` is the build hook Vercel runs for a Python service after installing dependencies and before deploying it, from the service root (`backend/`), so no `buildCommand` is needed in `vercel.json`. Vercel's own Python and Next.js Services template uses the same hook. A `buildCommand` set in `vercel.json` would take precedence over it. The build fails if `content/projects/` is missing. If `/api/projects` returns an empty list after a deploy, check the backend build log for the "Copied N project file(s)" line.
+
+### Local development with Vercel
+`vercel dev` from the repository root runs both services together and sets `BACKEND_URL`. It does not run the Python build hook, so the backend then reads `content/projects/` at the repository root directly. You can also run the two servers separately as described under Run.
+
+### Limits to know
+- **Contact rate limit:** the limiter keeps its counts in memory, so each backend function instance counts separately. The limit of 5 messages in 10 minutes per visitor is therefore approximate. A shared store such as Redis would make it exact.
+- **Visitor address:** on Vercel the backend rate limits by the `X-Forwarded-For` address that Vercel sets, because the socket address is Vercel's proxy.
 
 ### Custom domain
-- Vercel: project > Settings > Domains, add the domain, then create the DNS record Vercel shows (A record for an apex domain, CNAME for a subdomain such as `www`).
-- Render: service > Settings > Custom Domains, add for example `api.example.com`, and create the CNAME record Render shows.
-- After the domains work, update `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_BASE_URL` and `ALLOWED_ORIGIN` to the new URLs and redeploy.
+Project > Settings > Domains, add the domain, then create the DNS record Vercel shows (A record for an apex domain, CNAME for a subdomain such as `www`). Then update `NEXT_PUBLIC_SITE_URL` and `ALLOWED_ORIGIN` to the new URL and redeploy.
 
 ### HTTPS and failed deploys
-Both providers issue and renew TLS certificates automatically for their default and custom domains. If a build or health check fails, the provider keeps the previous version live. A failed Render hook call fails the deploy workflow run, and each provider's dashboard shows its build log.
-
-The first deploy needs a manual check: Render's docs do not list Python 3.15 yet, so confirm the build uses it.
+Vercel issues and renews TLS certificates for the default and custom domains. If a build fails, Vercel keeps serving the previous production deployment. The deployment's build log shows the error for each service.
 
 ## Backend Python 3.15 check (task 1.2)
 Verified on 2026-12-20 with CPython 3.15.3 (installed via uv) on Windows:
 - Installed and imported without errors: fastapi 0.168.3, uvicorn 0.58.0, pydantic 2.14.4, python-frontmatter 1.3.0, PyYAML 6.0.5, pytest 9.2.0, hypothesis 6.177.1, httpx 0.29.0, ruff 0.17.8, mypy 2.5.0.
 - `pytest` (health endpoint test), `ruff check`, and `mypy --strict app` pass on 3.15.3.
-- Render: [its Python version docs](https://render.com/docs/python-version) say the default is 3.14.10 and that any released version from 3.7.3 can be set with `PYTHON_VERSION` or a `.python-version` file (patch may be omitted in the file). They do not list 3.15 explicitly, so 3.15 is expected to work but is not confirmed until a deploy. Render reads `.python-version` from the repo root. Because ours is in `backend/`, set the service root directory to `backend` or set `PYTHON_VERSION=3.15.x` on the service. If the deploy rejects 3.15, report to the Owner before falling back (Docker with 3.15 is the documented alternative).
+- Vercel's [Python version docs](https://vercel.com/docs/functions/runtimes/python/python-version) list 3.12, 3.13, 3.14 and 3.15 as supported. The backend selects 3.15 through `backend/.python-version` and `requires-python` in `backend/pyproject.toml`.
 
 ## Configuration
 Copy `.env.example` to `.env` and fill in values. Never commit `.env` files.

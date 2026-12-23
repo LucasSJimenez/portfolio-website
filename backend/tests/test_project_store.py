@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from app import project_store
 from app.main import app
 from app.models import Category, ProjectDetail
 from app.project_store import ProjectStore, matches
@@ -42,6 +43,20 @@ def test_filter_category_and_all_tags() -> None:
     assert [p.id for p in store.list(None, ["x"])] == ["c", "b", "a"]
     assert [p.id for p in store.list(ml)] == ["b", "a"]
     assert matches(make("z", date(2024, 1, 1)), None, [])
+
+
+def test_content_dir_prefers_env_then_bundled_copy_then_repo_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundled = tmp_path / "bundled"
+    monkeypatch.setattr(project_store, "BUNDLED_CONTENT_DIR", bundled)
+    monkeypatch.setattr(project_store, "DEFAULT_CONTENT_DIR", tmp_path / "root")
+    monkeypatch.delenv("CONTENT_DIR", raising=False)
+    assert project_store.resolve_content_dir() == tmp_path / "root"
+    bundled.mkdir()
+    assert project_store.resolve_content_dir() == bundled
+    monkeypatch.setenv("CONTENT_DIR", str(tmp_path / "custom"))
+    assert project_store.resolve_content_dir() == tmp_path / "custom"
 
 
 def test_missing_directory_gives_empty_store(tmp_path: Path) -> None:

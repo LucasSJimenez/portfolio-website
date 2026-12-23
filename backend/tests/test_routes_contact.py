@@ -76,6 +76,29 @@ def test_sixth_request_is_rate_limited(client: TestClient, clock: Clock) -> None
     assert client.post("/api/contact", json=VALID).status_code == 202
 
 
+def test_forwarded_for_is_ignored_outside_vercel(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("VERCEL", raising=False)
+    for i in range(5):
+        headers = {"x-forwarded-for": f"203.0.113.{i}"}
+        assert client.post("/api/contact", json=VALID, headers=headers).status_code == 202
+    headers = {"x-forwarded-for": "203.0.113.99"}
+    assert client.post("/api/contact", json=VALID, headers=headers).status_code == 429
+
+
+def test_rate_limit_is_per_visitor_on_vercel(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VERCEL", "1")
+    first = {"x-forwarded-for": "203.0.113.1, 10.0.0.1"}
+    for _ in range(5):
+        assert client.post("/api/contact", json=VALID, headers=first).status_code == 202
+    assert client.post("/api/contact", json=VALID, headers=first).status_code == 429
+    other = {"x-forwarded-for": "203.0.113.2"}
+    assert client.post("/api/contact", json=VALID, headers=other).status_code == 202
+
+
 def test_startup_fails_naming_missing_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("SMTP_HOST")
     with pytest.raises(RuntimeError, match="SMTP_HOST"), TestClient(create_app()):
