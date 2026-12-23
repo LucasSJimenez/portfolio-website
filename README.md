@@ -108,10 +108,10 @@ Vercel deploys on every push to `main` and creates preview deployments for other
 5. Deploy, then open `/api/health` and `/api/projects` on the deployment URL to confirm the backend is up and has your projects.
 
 ### How content reaches the backend
-Vercel bundles only the `backend/` directory into the backend function, but projects live in `content/projects/`. The build step `python build.py` (declared in `backend/pyproject.toml` under `[tool.vercel.scripts]`) copies them to `backend/content/projects/`, which the backend reads first. The copy is git-ignored. The build fails if `content/projects/` is missing. If `/api/projects` returns an empty list after a deploy, check the backend build log for the "Copied N project file(s)" line.
+Vercel bundles only the `backend/` directory into the backend function, but projects live in `content/projects/`. The build step `python build.py` (declared in `backend/pyproject.toml` under `[tool.vercel.scripts]`) copies them to `backend/content/projects/`, which the backend reads first. The copy is git-ignored. `[tool.vercel.scripts] build` is the build hook Vercel runs for a Python service after installing dependencies and before deploying it, from the service root (`backend/`), so no `buildCommand` is needed in `vercel.json`. Vercel's own Python and Next.js Services template uses the same hook. A `buildCommand` set in `vercel.json` would take precedence over it. The build fails if `content/projects/` is missing. If `/api/projects` returns an empty list after a deploy, check the backend build log for the "Copied N project file(s)" line.
 
 ### Local development with Vercel
-`vercel dev` from the repository root runs both services together and sets `BACKEND_URL`. You can also run the two servers separately as described under Run.
+`vercel dev` from the repository root runs both services together and sets `BACKEND_URL`. It does not run the Python build hook, so the backend then reads `content/projects/` at the repository root directly. You can also run the two servers separately as described under Run.
 
 ### Limits to know
 - **Contact rate limit:** the limiter keeps its counts in memory, so each backend function instance counts separately. The limit of 5 messages in 10 minutes per visitor is therefore approximate. A shared store such as Redis would make it exact.
