@@ -83,14 +83,15 @@ Copy `.env.example` to `.env` for local use. Never commit `.env` files. Backend 
 | `E2E_BACKEND_COMMAND` | Frontend e2e | No | Overrides the backend start command in Playwright. |
 
 ## Deployment
-The frontend runs on Vercel and the backend on Render. `.github/workflows/deploy.yml` runs after the `CI` workflow succeeds on a push to `main` and calls one deploy hook per provider. Automatic Git deploys are off on both, so nothing ships without a green CI run.
+The frontend runs on Vercel and the backend on Render. Vercel deploys the frontend from Git pushes to `main`. Render's automatic Git deploys are off. `.github/workflows/deploy.yml` runs after the `CI` workflow succeeds on a push to `main` and calls the Render deploy hook, so the backend only ships after a green CI run.
 
 ### GitHub secrets
 Repository Settings > Secrets and variables > Actions:
 - `RENDER_DEPLOY_HOOK_URL`: Render service > Settings > Deploy Hook.
-- `VERCEL_DEPLOY_HOOK_URL`: Vercel project > Settings > Git > Deploy Hooks (create one for branch `main`).
 
-The deploy job fails with a clear message if either secret is missing, and the secret values are never printed.
+The deploy job fails with a clear message if the secret is missing, and the secret value is never printed.
+
+To make Vercel also wait for CI, enable the GitHub Checks option under Vercel project > Settings > Git, or turn on branch protection that requires the CI checks before merging into `main`.
 
 ### Backend on Render
 1. In Render, choose New > Blueprint and select this repository. `render.yaml` defines the service: Python `3.15.3` (via `PYTHON_VERSION`), build `uv sync --no-dev`, start `uvicorn app.main:app`, health check `/api/health`, and `autoDeployTrigger: 'off'`. The service runs from the repo root (no root directory) so the backend can read `content/projects`.
@@ -99,9 +100,8 @@ The deploy job fails with a clear message if either secret is missing, and the s
 
 ### Frontend on Vercel
 1. Import the repository and set the project Root Directory to `frontend/`. Enable "Include source files outside of the Root Directory" so the build can read `../content`.
-2. `frontend/vercel.json` sets `git.deploymentEnabled` to `false`, which stops Vercel from deploying on Git pushes. Also check Settings > Git that nothing re-enables it.
+2. `frontend/vercel.json` only declares the Next.js framework. Leave Vercel's Git integration on so pushes to `main` deploy.
 3. Set environment variables: `NEXT_PUBLIC_API_BASE_URL` (the Render backend URL or its custom domain) and `NEXT_PUBLIC_SITE_URL` (the public site URL).
-4. Create the deploy hook and store it as `VERCEL_DEPLOY_HOOK_URL`.
 
 ### Custom domain
 - Vercel: project > Settings > Domains, add the domain, then create the DNS record Vercel shows (A record for an apex domain, CNAME for a subdomain such as `www`).
@@ -109,7 +109,7 @@ The deploy job fails with a clear message if either secret is missing, and the s
 - After the domains work, update `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_API_BASE_URL` and `ALLOWED_ORIGIN` to the new URLs and redeploy.
 
 ### HTTPS and failed deploys
-Both providers issue and renew TLS certificates automatically for their default and custom domains. If a build or health check fails, the provider keeps the previous version live. A failed hook call fails the deploy workflow run, and the provider dashboard shows the build log.
+Both providers issue and renew TLS certificates automatically for their default and custom domains. If a build or health check fails, the provider keeps the previous version live. A failed Render hook call fails the deploy workflow run, and each provider's dashboard shows its build log.
 
 The first deploy needs a manual check: Render's docs do not list Python 3.15 yet, so confirm the build uses it.
 
